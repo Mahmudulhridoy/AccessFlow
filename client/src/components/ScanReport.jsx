@@ -14,6 +14,7 @@ import {
   calculateHealthScore,
 } from '../utils/findings';
 import { getDefects } from '../utils/defects';
+import { downloadScanPdf } from '../utils/pdfReport';
 import { alertBox, btnLight } from '../utils/ui';
 import AppLayout from './AppLayout';
 import { ChartCard, Donut, HBars } from './Charts';
@@ -243,6 +244,14 @@ export default function ScanReport() {
             className="flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-xs hover:bg-page transition-colors"
           >
             <span>CI/CD &amp; CLI</span>
+          </button>
+          <button
+            type="button"
+            disabled={!done || !data}
+            onClick={() => downloadScanPdf(scan, data)}
+            className="flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-xs hover:bg-page transition-colors disabled:opacity-50"
+          >
+            <span>Download PDF Report</span>
           </button>
           <button
             type="button"
