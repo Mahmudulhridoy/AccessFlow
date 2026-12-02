@@ -72,3 +72,28 @@ export const previousCompleted = (scan) =>
     orderBy: { id: 'desc' },
     select: { id: true },
   });
+
+export const listCompletedByProject = (projectId) => {
+  if (typeof prisma.scan.findMany !== 'function') return Promise.resolve([]);
+  return prisma.scan.findMany({
+    where: { projectId, status: { in: ['COMPLETED', 'COMPLETED_WITH_WARNINGS'] } },
+    orderBy: { id: 'desc' },
+    take: 50,
+    select: { id: true, scannedUrl: true, createdAt: true, status: true },
+  });
+};
+
+export const listForAnalytics = ({ userId } = {}) => {
+  const where = {
+    status: { in: ['COMPLETED', 'COMPLETED_WITH_WARNINGS'] },
+    ...(userId ? { project: { userId } } : {}),
+  };
+  return prisma.scan.findMany({
+    where,
+    orderBy: { createdAt: 'asc' },
+    include: {
+      project: { select: { id: true, name: true } },
+      _count: { select: { findings: true } },
+    },
+  });
+};

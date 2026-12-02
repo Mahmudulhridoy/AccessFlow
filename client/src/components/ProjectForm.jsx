@@ -1,16 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import { alertBox, btnDark, btnLight, card, input, label } from '../utils/ui';
 import AppLayout from './AppLayout';
+
+function suggestName(rawUrl) {
+  try {
+    return new URL(rawUrl).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
 
 export default function ProjectForm() {
   const { id } = useParams();
   const editing = Boolean(id);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefillUrl = !editing ? searchParams.get('url') || '' : '';
 
-  const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
+  const [name, setName] = useState(() => (prefillUrl ? suggestName(prefillUrl) : ''));
+  const [url, setUrl] = useState(prefillUrl);
   const [loading, setLoading] = useState(editing);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

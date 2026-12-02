@@ -55,7 +55,7 @@ export default function ProjectDetail() {
 
       {error && <p role="alert" className={`${alertBox} mt-4`}>{error}</p>}
 
-      <section className="mt-4 rounded-3xl bg-gradient-to-br from-navy via-[#26215c] to-brand p-6 text-white shadow-lg md:p-8">
+      <section className="mt-4 rounded-3xl border border-sage-line bg-[var(--color-panel-dark)] p-6 text-[var(--color-panel-dark-fg)] shadow-lg md:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[12px] font-bold uppercase tracking-widest text-white/60">Project</p>
@@ -64,7 +64,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex gap-3">
             <Link to={`/projects/${project.id}/edit`} className="inline-flex min-h-11 items-center rounded-[10px] bg-white/15 px-5 font-semibold ring-1 ring-white/25 hover:bg-white/25">Edit</Link>
-            <button onClick={handleDelete} disabled={deleting} className="inline-flex min-h-11 items-center rounded-[10px] bg-[#b42318] px-5 font-semibold hover:bg-[#912018] disabled:opacity-60">
+            <button onClick={handleDelete} disabled={deleting} className="inline-flex min-h-11 items-center rounded-full border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-5 font-semibold text-[var(--color-danger-fg)] transition-colors hover:brightness-95 disabled:opacity-60">
               {deleting ? 'Deleting...' : 'Delete'}
             </button>
           </div>

@@ -4,9 +4,6 @@ import api from '../api/axios';
 import { ACTIVE_STATUSES, STATUS_LABELS, statusBadge } from '../utils/scanStatus';
 import { alertBox } from '../utils/ui';
 import { ChartCard, TrendBars } from './Charts';
-import EmptyState from './EmptyState';
-import ScanProgress from './ScanProgress';
-import { Loading, Skeleton } from './Skeleton';
 
 const isDone = (s) => s.status === 'COMPLETED' || s.status === 'COMPLETED_WITH_WARNINGS';
 
@@ -41,20 +38,8 @@ export default function ScanPanel({ projectId, refreshKey }) {
   }, [projectId, refreshKey]);
 
   if (error) return <p role="alert" className={`${alertBox} mt-4`}>{error}</p>;
-  if (!scans) {
-    return (
-      <Loading label="Loading scans">
-        <div className="mt-4 space-y-2.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
-      </Loading>
-    );
-  }
-  if (scans.length === 0) {
-    return (
-      <div className="mt-4">
-        <EmptyState art="scan" title="No scans yet">Tick the permission box and start your first scan. Results appear here as soon as it finishes.</EmptyState>
-      </div>
-    );
-  }
+  if (!scans) return <p className="mt-4 text-muted">Loading scans...</p>;
+  if (scans.length === 0) return <p className="mt-4 text-muted">No scans yet. Start one on the right.</p>;
 
   const trend = scans
     .filter((s) => isDone(s) && typeof s.findingCount === 'number')
@@ -83,7 +68,6 @@ export default function ScanPanel({ projectId, refreshKey }) {
               <p className="mt-0.5 break-all text-[13px] text-muted">{s.scannedUrl}</p>
               <p className="text-[12px] text-muted">{new Date(s.createdAt).toLocaleString()}</p>
               {s.status === 'FAILED' && <p className="mt-1 text-[13px] text-[#912018]">{s.errorMessage}</p>}
-              {ACTIVE_STATUSES.includes(s.status) && <div className="max-w-md"><ScanProgress status={s.status} compact /></div>}
             </div>
             {isDone(s) && typeof s.findingCount === 'number' && (
               <div className="text-center">
@@ -94,7 +78,7 @@ export default function ScanPanel({ projectId, refreshKey }) {
             {(isDone(s) || ACTIVE_STATUSES.includes(s.status)) && (
               <Link
                 to={`/scans/${s.id}`}
-                className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-white hover:bg-[#5849d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-[13px] font-semibold text-[var(--color-btn-fg)] hover:bg-forest-mid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 {isDone(s) ? 'View report' : 'Watch progress'}
               </Link>
