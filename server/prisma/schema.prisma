@@ -164,9 +164,6 @@ model FindingNode {
   isInteractive  Boolean @default(false)
   landmark       String? @db.VarChar(30)   // nearest landmark ancestor, null if none
   failureSummary String? @db.VarChar(1000)
-  // Where the element sits on the full-page screenshot, in CSS pixels: { x, y, w, h }. Null for old scans, elements inside
-  // iframes, and elements that are hidden. Used to draw numbered markers on the annotated screenshot.
-  bbox           Json?
 
   finding        Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
 

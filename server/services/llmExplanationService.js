@@ -9,7 +9,7 @@ import { createGeminiProvider, LlmError } from './llmProviders/gemini.js';
 //  * Nothing here modifies the scanned website, and suggested fixes are never presented as guaranteed correct.
 
 export const AI_DISCLAIMER =
-  'AI-generated suggestion based only on scanner evidence. It may be incomplete or wrong; review and test it before changing your site.';
+  'AI-generated suggestion based only on scanner evidence. It is a representative example and must be reviewed against each affected element\'s actual styles; applying it does not automatically resolve every affected element. Test before changing your site.';
 
 const MAX_NODES = 3;
 const LIMITS = { explanation: [10, 1500], userImpact: [10, 1000], suggestedFix: [10, 1500] };

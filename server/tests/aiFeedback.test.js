@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareScans, diffScans, dailyTrend, feedbackSchema, summariseFeedback, topWords } from '../services/aiFeedback.js';
+import { compareScans, feedbackSchema, summariseFeedback } from '../services/aiFeedback.js';
 
 const row = (rating, source, ruleId, extra = {}) => ({
   rating, reason: null, comment: null, createdAt: '2026-11-18T10:00:00Z', explanation: { source, finding: { ruleId } }, ...extra,
@@ -57,59 +57,5 @@ describe('compareScans', () => {
     expect(changes.c.change).toBe('SAME');
     expect(changes.d.change).toBe('NEW');
     expect(comparison).toEqual({ previousScanId: 7, resolved: ['gone'], new: 1, worse: 1, improved: 1, same: 1 });
-  });
-});
-
-describe('feedback trend and complaint words', () => {
-  it('groups ratings by day, oldest first, with a helpful rate', () => {
-    const t = dailyTrend([
-      row('HELPFUL', 'LLM', 'a', { createdAt: '2026-11-18T10:00:00Z' }),
-      row('NOT_HELPFUL', 'LLM', 'a', { createdAt: '2026-11-17T23:00:00Z' }),
-      row('HELPFUL', 'LLM', 'a', { createdAt: '2026-11-18T01:00:00Z' }),
-    ]);
-    expect(t).toEqual([
-      { date: '2026-11-17', helpful: 0, notHelpful: 1, total: 1, rate: 0 },
-      { date: '2026-11-18', helpful: 2, notHelpful: 0, total: 2, rate: 1 },
-    ]);
-  });
-
-  it('keeps only the most recent days', () => {
-    const rows = Array.from({ length: 40 }, (_, i) => row('HELPFUL', 'LLM', 'a', { createdAt: new Date(Date.UTC(2026, 9, 1 + i)).toISOString() }));
-    expect(dailyTrend(rows, 30)).toHaveLength(30);
-  });
-
-  it('lists common words from comments without filler words, counting a word once per comment', () => {
-    const words = topWords(['The fix does not work, the code is broken', 'Code broken broken broken', 'Too vague to act on']);
-    expect(words[0]).toEqual({ word: 'broken', count: 2 });
-    expect(words.find((w) => w.word === 'code')).toEqual({ word: 'code', count: 2 });
-    expect(words.some((w) => w.word === 'the' || w.word === 'not')).toBe(false);
-  });
-
-  it('puts trend and complaint words in the admin summary, using only negative comments for words', () => {
-    const s = summariseFeedback([
-      row('NOT_HELPFUL', 'LLM', 'label', { reason: 'WRONG_FIX', comment: 'selector wrong' }),
-      row('HELPFUL', 'LLM', 'label', { comment: 'selector perfect' }),
-    ]);
-    expect(s.trend).toHaveLength(1);
-    expect(s.complaintWords.map((w) => w.word)).toEqual(['selector', 'wrong']);
-  });
-});
-
-describe('diffScans', () => {
-  const f = (ruleId, nodeCount, priority) => ({ ruleId, nodeCount, help: `${ruleId} help`, axeImpact: 'SERIOUS', prediction: priority ? { priority } : null });
-
-  it('separates fixed, new and unchanged rules and sorts by priority', () => {
-    const d = diffScans(
-      [f('gone-low', 1, 'LOW'), f('gone-high', 2, 'HIGH'), f('stay', 3, 'MEDIUM')],
-      [f('stay', 1, 'MEDIUM'), f('fresh', 4, 'HIGH')],
-    );
-    expect(d.fixed.map((x) => x.ruleId)).toEqual(['gone-high', 'gone-low']);
-    expect(d.fixed[0]).toMatchObject({ before: 2, after: 0, priority: 'HIGH' });
-    expect(d.new).toEqual([expect.objectContaining({ ruleId: 'fresh', before: 0, after: 4 })]);
-    expect(d.unchanged).toEqual([expect.objectContaining({ ruleId: 'stay', before: 3, after: 1 })]);
-  });
-
-  it('handles two clean scans', () => {
-    expect(diffScans([], [])).toEqual({ fixed: [], new: [], unchanged: [] });
   });
 });

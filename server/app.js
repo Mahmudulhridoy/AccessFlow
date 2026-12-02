@@ -16,8 +16,20 @@ const app = express();
 // Behind Render/Railway the real client IP comes from the proxy header
 if (env.isProd) app.set('trust proxy', 1);
 
+const allowedOrigins = env.isProd
+  ? [env.clientOrigin]
+  : Array.from(new Set([env.clientOrigin, 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173']));
+
 app.use(helmet());
-app.use(cors({ origin: env.clientOrigin, credentials: true }));
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      return cb(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
