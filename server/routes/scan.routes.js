@@ -26,11 +26,13 @@ const startLimiter = rateLimit({
   message: { error: 'Too many scan requests, slow down' },
 });
 
+router.get('/findings', requireAuth, asyncHandler(scans.listAllFindings));
+
 router.get('/projects/:id/scans', requireAuth, asyncHandler(scans.listForProject));
 router.post('/projects/:id/scans', requireAuth, startLimiter, asyncHandler(scans.start));
+router.post('/scans', requireAuth, startLimiter, asyncHandler(scans.start));
 router.get('/scans/:id', requireAuth, asyncHandler(scans.get));
 router.get('/scans/:id/findings', requireAuth, asyncHandler(scans.findings));
-router.get('/scans/:id/compare/:otherId', requireAuth, asyncHandler(scans.compare));
 
 router.post('/findings/:id/feedback', requireAuth, feedbackLimiter, validate(feedbackSchema), asyncHandler(scans.feedback));
 
