@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeViolations, parseWcag, dedupeKey, cleanBbox } from '../services/axeNormalize.js';
+import { normalizeViolations, parseWcag, dedupeKey } from '../services/axeNormalize.js';
 
 const violation = (over = {}) => ({
   id: 'image-alt', impact: 'critical', description: 'Images must have alternate text',
@@ -56,22 +56,5 @@ describe('axe normalisation', () => {
   it('joins shadow DOM / iframe selector paths', () => {
     const [f] = normalizeViolations([violation({ nodes: [{ target: ['iframe', ['#host', 'button']], html: '<button>' }] })]);
     expect(f.nodes[0].selector).toBe('iframe >> #host >> button');
-  });
-});
-
-describe('element bounding boxes', () => {
-  it('keeps a valid box on the node and leaves the key out when there is none', () => {
-    const [withBox] = normalizeViolations([violation({ nodes: [{ target: ['img'], html: '<img>', bbox: { x: 10.4, y: 20, w: 100, h: 50 } }] })]);
-    expect(withBox.nodes[0].bbox).toEqual({ x: 10, y: 20, w: 100, h: 50 });
-    const [without] = normalizeViolations([violation()]);
-    expect('bbox' in without.nodes[0]).toBe(false);
-  });
-
-  it('drops boxes that are empty, negative, not numbers or absurdly large', () => {
-    expect(cleanBbox(null)).toBeUndefined();
-    expect(cleanBbox({ x: 0, y: 0, w: 0, h: 5 })).toBeUndefined();
-    expect(cleanBbox({ x: -5, y: 0, w: 5, h: 5 })).toBeUndefined();
-    expect(cleanBbox({ x: 'a', y: 0, w: 5, h: 5 })).toBeUndefined();
-    expect(cleanBbox({ x: 0, y: 0, w: 1e9, h: 5 })).toBeUndefined();
   });
 });

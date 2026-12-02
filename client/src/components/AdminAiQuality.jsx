@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../api/axios';
 import { alertBox } from '../utils/ui';
 import AppLayout from './AppLayout';
-import { ChartCard, Donut, HBars, RateLine } from './Charts';
-import EmptyState from './EmptyState';
-import { Loading, Skeleton } from './Skeleton';
+import { ChartCard, Donut, HBars } from './Charts';
 
 const REASON_LABELS = {
   WRONG_FIX: 'Wrong fix',
@@ -15,21 +13,6 @@ const REASON_LABELS = {
 };
 
 const pct = (n) => (n === null ? '–' : `${Math.round(n * 100)}%`);
-const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-// Words people use most in "not helpful" comments. Size shows how often, and the count is written out too.
-function WordList({ words }) {
-  const max = Math.max(1, ...words.map((w) => w.count));
-  return (
-    <ul className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-      {words.map((w) => (
-        <li key={w.word} className="rounded-lg bg-page px-2 py-0.5" style={{ fontSize: `${13 + Math.round((w.count / max) * 9)}px` }}>
-          <span className="font-semibold">{w.word}</span> <span className="text-[12px] text-muted">×{w.count}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Tile({ label, value, note }) {
   return (
@@ -45,32 +28,63 @@ function Tile({ label, value, note }) {
 export default function AdminAiQuality() {
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const loadFeedback = () => {
+    setLoading(true);
+    setError('');
+    api.get('/admin/ai-feedback')
+      .then((r) => setS(r.data.summary))
+      .catch((err) => {
+        if (err.response?.status === 403) {
+          setError('Access Denied: You must be signed in as an Administrator (ADMIN role) to view AI Quality metrics.');
+        } else {
+          setError(err.response?.data?.error || 'Could not load the feedback summary. Please verify server connection.');
+        }
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    api.get('/admin/ai-feedback').then((r) => setS(r.data.summary)).catch(() => setError('Could not load the feedback summary'));
+    loadFeedback();
   }, []);
 
   const rate = (b) => (b.helpful + b.notHelpful ? b.helpful / (b.helpful + b.notHelpful) : null);
 
   return (
     <AppLayout title="AI Quality">
-      <h1 className="text-[22px] font-bold">AI suggestion quality</h1>
-      <p className="mt-1 max-w-2xl text-muted">
-        How users rated the explanations and fix suggestions. Ratings are opinions from the people who tried the fixes; they are a
-        useful signal, not proof that a fix is correct.
-      </p>
-      {error && <p role="alert" className={`${alertBox} mt-4`}>{error}</p>}
-      {!s && !error && (
-        <Loading label="Loading the feedback summary">
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
-          <div className="mt-5 grid gap-5 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-2xl" />)}</div>
-        </Loading>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-bold">AI suggestion quality</h1>
+          <p className="mt-1 max-w-2xl text-muted">
+            How users rated the explanations and fix suggestions. Ratings are opinions from the people who tried the fixes; they are a
+            useful signal, not proof that a fix is correct.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={loadFeedback}
+          className="rounded-xl border border-line bg-white px-3.5 py-1.5 text-xs font-bold text-ink shadow-xs hover:bg-page"
+        >
+          Refresh
+        </button>
+      </div>
+      {error && (
+        <div role="alert" className={`${alertBox} mt-4`}>
+          <p className="font-bold">{error}</p>
+          <button
+            type="button"
+            onClick={loadFeedback}
+            className="mt-2 inline-block text-xs font-bold underline"
+          >
+            Try again
+          </button>
+        </div>
       )}
+      {loading && !error && <p className="mt-4 text-muted">Loading...</p>}
 
       {s && s.total === 0 && (
-        <div className="mt-5">
-          <EmptyState art="chart" title="No ratings yet">Ask users to rate the AI suggestions on a scan report. Trends and common complaints appear here once they do.</EmptyState>
-        </div>
+        <p className="mt-5 rounded-2xl border border-line bg-white p-6 text-muted">No ratings yet. Ask users to rate the suggestions on a scan report.</p>
       )}
 
       {s && s.total > 0 && (
@@ -101,26 +115,6 @@ export default function AdminAiQuality() {
                 <p className="mt-3 text-[13px] text-muted">No negative ratings yet.</p>
               ) : (
                 <HBars data={s.worstRules.map((r) => ({ name: r.ruleId, value: r.notHelpful, color: '#f79009' }))} height={Math.max(120, s.worstRules.length * 34)} />
-              )}
-            </ChartCard>
-          </div>
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <ChartCard title="Helpful rate over time" subtitle="Share of ratings each day that said helpful">
-              {s.trend.length < 2 ? (
-                <p className="mt-3 text-[13px] text-muted">
-                  A trend needs ratings from at least two different days.
-                  {s.trend.length === 1 && ` So far: ${Math.round(s.trend[0].rate * 100)}% helpful on ${dayLabel(s.trend[0].date)} (${s.trend[0].total} rating${s.trend[0].total === 1 ? '' : 's'}).`}
-                </p>
-              ) : (
-                <RateLine data={s.trend.map((d) => ({ name: dayLabel(d.date), rate: Math.round(d.rate * 100), total: d.total }))} />
-              )}
-            </ChartCard>
-            <ChartCard title="What people complain about" subtitle="Most used words in 'not helpful' comments">
-              {s.complaintWords.length === 0 ? (
-                <p className="mt-3 text-[13px] text-muted">No written complaints yet.</p>
-              ) : (
-                <WordList words={s.complaintWords} />
               )}
             </ChartCard>
           </div>

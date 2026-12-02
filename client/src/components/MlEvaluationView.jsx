@@ -95,7 +95,7 @@ function Detail({ ev }) {
                 <tr key={labels[i]}>
                   <th scope="row" className={`${td} text-left font-semibold`}>{labels[i]}</th>
                   {row.map((n, j) => (
-                    <td key={j} className={`${td} text-center ${i === j ? 'bg-[#efedff] font-bold' : ''}`}>
+                    <td key={j} className={`${td} text-center ${i === j ? 'bg-[#f2ead9] font-bold' : ''}`}>
                       {n} <span className="text-[11px] text-muted">({Math.round((n / total) * 100)}%)</span>
                     </td>
                   ))}
@@ -118,7 +118,7 @@ function Detail({ ev }) {
               const t = cmp.testMetrics[name];
               const isSel = name === cmp.selected;
               return (
-                <tr key={name} className={isSel ? 'bg-[#efedff]' : ''}>
+                <tr key={name} className={isSel ? 'bg-[#f2ead9]' : ''}>
                   <th scope="row" className={`${td} text-left font-semibold`}>
                     {MODEL_LABELS[name] || name}{isSel ? ' — selected' : ''}
                   </th>

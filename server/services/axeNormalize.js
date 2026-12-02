@@ -21,15 +21,6 @@ export function parseWcag(tags = []) {
 const flattenTarget = (target = []) =>
   target.map((part) => (Array.isArray(part) ? part.join(' >> ') : String(part))).join(' >> ');
 
-// A box is kept only if it is four finite, sane numbers; anything else is dropped (the marker is simply not drawn).
-const MAX_COORD = 100_000;
-export function cleanBbox(b) {
-  if (!b || typeof b !== 'object') return undefined;
-  const { x, y, w, h } = b;
-  const ok = [x, y, w, h].every((n) => Number.isFinite(n) && Math.abs(n) <= MAX_COORD);
-  return ok && w > 0 && h > 0 && x >= 0 && y >= 0 ? { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) } : undefined;
-}
-
 // Avoid keeping form values or other typed content from the scanned page.
 const redact = (html) => html.replace(/\bvalue\s*=\s*("[^"]*"|'[^']*')/gi, 'value="[redacted]"');
 
@@ -62,7 +53,6 @@ export function normalizeViolations(violations) {
       dedupeKey: key,
       wcag: parseWcag(tags),
       nodes: v.nodes.slice(0, MAX_NODES_STORED).map((n, i) => ({
-        ...(cleanBbox(n.bbox) ? { bbox: cleanBbox(n.bbox) } : {}),
         ordinal: i,
         selector: selectors[i] || '(unknown)',
         htmlSnippet: redact(clip(n.html, 500) || ''),

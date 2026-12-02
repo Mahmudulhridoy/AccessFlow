@@ -51,25 +51,10 @@ async function runInPage(ruleIds) {
     return { tag, role, landmark, isInteractive: Boolean(isInteractive) };
   };
 
-  // Position on the full-page screenshot (viewport rect + scroll offset). Elements inside an iframe report a rect relative
-  // to that iframe, so they are skipped (axe marks them with a target of more than one part). Hidden elements have no size.
-  const bboxOf = (n) => {
-    const el = n.element;
-    if (!el || typeof el.getBoundingClientRect !== 'function' || !Array.isArray(n.target) || n.target.length !== 1) return null;
-    const r = el.getBoundingClientRect();
-    if (!(r.width >= 1) || !(r.height >= 1)) return null;
-    return {
-      x: Math.round(r.left + window.scrollX),
-      y: Math.round(r.top + window.scrollY),
-      w: Math.round(r.width),
-      h: Math.round(r.height),
-    };
-  };
-
   const violations = results.violations.map((v) => ({
     id: v.id, impact: v.impact, description: v.description, help: v.help, helpUrl: v.helpUrl, tags: v.tags,
     nodes: v.nodes.map((n) => ({
-      target: n.target, html: n.html, failureSummary: n.failureSummary, features: featuresOf(n.element), bbox: bboxOf(n),
+      target: n.target, html: n.html, failureSummary: n.failureSummary, features: featuresOf(n.element),
     })),
   }));
   return {
