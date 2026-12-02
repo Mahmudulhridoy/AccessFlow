@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
-import { homeFor } from './utils/home';
+import LandingPage from './components/LandingPage';
 import Login from './components/Login';
 import Register from './components/Register';
 import ForgotPassword from './components/ForgotPassword';
@@ -9,19 +9,21 @@ import Dashboard from './components/Dashboard';
 import ProjectForm from './components/ProjectForm';
 import ProjectDetail from './components/ProjectDetail';
 import ScanReport from './components/ScanReport';
-import ComparePage from './components/ComparePage';
 import AdminScans from './components/AdminScans';
 import AdminAiQuality from './components/AdminAiQuality';
 import AdminMlEvaluation from './components/AdminMlEvaluation';
+import DefectTracker from './components/DefectTracker';
+import TrustAndPrivacy from './components/TrustAndPrivacy';
+import IssueExplorerPage from './components/IssueExplorer';
+import AnalyticsPage from './components/AnalyticsPage';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function Landing() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  return <Navigate to={user ? homeFor(user) : '/login'} replace />;
+  return <LandingPage />;
 }
 
-const userOnly = (page) => <ProtectedRoute role="USER">{page}</ProtectedRoute>;
+const userOnly = (page) => <ProtectedRoute role={['USER', 'SQA_ENGINEER']}>{page}</ProtectedRoute>;
+const anyAuth = (page) => <ProtectedRoute>{page}</ProtectedRoute>;
 
 export default function App() {
   return (
@@ -35,13 +37,24 @@ export default function App() {
       <Route path="/projects/new" element={userOnly(<ProjectForm />)} />
       <Route path="/projects/:id" element={userOnly(<ProjectDetail />)} />
       <Route path="/projects/:id/edit" element={userOnly(<ProjectForm />)} />
-      <Route path="/scans/:id" element={userOnly(<ScanReport />)} />
-      <Route path="/scans/:id/compare/:otherId" element={userOnly(<ComparePage />)} />
+      <Route path="/scans/:id" element={anyAuth(<ScanReport />)} />
+      <Route path="/analytics" element={userOnly(<AnalyticsPage />)} />
+      <Route path="/issues" element={anyAuth(<IssueExplorerPage />)} />
+      <Route path="/qa" element={anyAuth(<DefectTracker />)} />
+      <Route path="/trust" element={anyAuth(<TrustAndPrivacy />)} />
       <Route
         path="/admin/scans"
         element={
           <ProtectedRoute role="ADMIN">
             <AdminScans />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute role="ADMIN">
+            <AnalyticsPage />
           </ProtectedRoute>
         }
       />
