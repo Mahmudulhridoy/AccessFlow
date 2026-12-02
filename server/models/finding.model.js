@@ -11,35 +11,90 @@ export const saveForScan = (scanId, findings) =>
   );
 
 // Ownership is enforced through Scan -> Project -> userId; never query findings by id alone.
-export const listForOwnedScan = (userId, scanId) =>
-  prisma.finding.findMany({
-    where: { scanId, scan: { project: { userId } } },
+export const listForOwnedScan = async (userId, scanId) => {
+  try {
+    return await prisma.finding.findMany({
+      where: { scanId, scan: { project: { userId } } },
+      include: {
+        nodes: { orderBy: { ordinal: 'asc' } },
+        wcag: true,
+        prediction: true,
+        explanation: { include: { feedback: { where: { userId }, select: { rating: true, reason: true, comment: true } } } },
+      },
+      orderBy: { id: 'asc' },
+    });
+  } catch (err) {
+    return await prisma.finding.findMany({
+      where: { scanId, scan: { project: { userId } } },
+      include: {
+        nodes: { orderBy: { ordinal: 'asc' } },
+        wcag: true,
+        prediction: true,
+        explanation: true,
+      },
+      orderBy: { id: 'asc' },
+    });
+  }
+};
+
+// Admin view for any scan's findings across the platform.
+export const listForScan = async (scanId, feedbackUserId) => {
+  try {
+    return await prisma.finding.findMany({
+      where: { scanId },
+      include: {
+        nodes: { orderBy: { ordinal: 'asc' } },
+        wcag: true,
+        prediction: true,
+        explanation: { include: { feedback: { where: { userId: feedbackUserId }, select: { rating: true, reason: true, comment: true } } } },
+      },
+      orderBy: { id: 'asc' },
+    });
+  } catch (err) {
+    return await prisma.finding.findMany({
+      where: { scanId },
+      include: {
+        nodes: { orderBy: { ordinal: 'asc' } },
+        wcag: true,
+        prediction: true,
+        explanation: true,
+      },
+      orderBy: { id: 'asc' },
+    });
+  }
+};
+
+// Cross-scan monitoring list for Module 3 issue search, filtering, and analytics.
+export const listForMonitoring = async ({ userId } = {}) => {
+  const where = userId ? { scan: { project: { userId } } } : {};
+  return prisma.finding.findMany({
+    where,
     include: {
-      nodes: { orderBy: { ordinal: 'asc' } },
       wcag: true,
-      prediction: true,
-      explanation: { include: { feedback: { where: { userId }, select: { rating: true, reason: true, comment: true } } } },
+      prediction: { select: { priority: true, source: true } },
+      explanation: { select: { source: true, explanation: true, suggestedFix: true } },
+      nodes: { orderBy: { ordinal: 'asc' }, take: 3, select: { selector: true, tag: true } },
+      scan: {
+        select: {
+          id: true,
+          scannedUrl: true,
+          createdAt: true,
+          status: true,
+          projectId: true,
+          project: {
+            select: {
+              id: true,
+              name: true,
+              user: { select: { email: true } },
+            },
+          },
+        },
+      },
     },
-    orderBy: { id: 'asc' },
+    orderBy: [{ scanId: 'desc' }, { id: 'asc' }],
   });
+};
 
-// Just rule ids, element counts and priority of one scan; used to compare a scan with the previous one and to score it.
+// Just rule ids and element counts of one scan; used to compare a scan with the previous one.
 export const ruleCountsForScan = (scanId) =>
-  prisma.finding.findMany({
-    where: { scanId },
-    select: { ruleId: true, nodeCount: true, prediction: { select: { priority: true } } },
-  });
-
-// A short row per finding of one OWNED scan, for the side-by-side scan comparison.
-export const listSummaryForOwnedScan = (userId, scanId) =>
-  prisma.finding.findMany({
-    where: { scanId, scan: { project: { userId } } },
-    select: {
-      ruleId: true,
-      help: true,
-      axeImpact: true,
-      nodeCount: true,
-      prediction: { select: { priority: true } },
-    },
-    orderBy: { id: 'asc' },
-  });
+  prisma.finding.findMany({ where: { scanId }, select: { ruleId: true, nodeCount: true } });
