@@ -3,7 +3,7 @@ import * as Finding from '../models/finding.model.js';
 import * as MlEvaluation from '../models/mlEvaluation.model.js';
 import * as Feedback from '../models/feedback.model.js';
 import { summariseFeedback } from '../services/aiFeedback.js';
-import { buildFacetOptions, filterFindings, primaryCategory } from '../services/monitoring.js';
+import { buildAnalytics, buildFacetOptions, filterFindings, primaryCategory } from '../services/monitoring.js';
 import { presentEvaluation } from '../services/mlEvaluation.js';
 import { ACTIVE_STATUSES, FINISHED_STATUSES } from '../config/scanStatus.js';
 import { ERROR_CODES } from '../config/scanErrors.js';
@@ -77,6 +77,15 @@ export async function listFindings(req, res) {
     findings: pageItems,
     facets: buildFacetOptions(all),
   });
+}
+
+// Platform-wide issue statistics, priority distribution, WCAG distribution, and scan trends (M3-FR3).
+export async function analytics(req, res) {
+  const [findingsList, scansList] = await Promise.all([
+    Finding.listForMonitoring(),
+    Scan.listForAnalytics(),
+  ]);
+  res.json(buildAnalytics(findingsList, scansList));
 }
 
 // Read-only: lists saved evaluation records exactly as imported from the training pipeline.
