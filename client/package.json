@@ -9,11 +9,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "axe-core": "^4.14.1",
     "axios": "^1.20.0",
+    "jspdf": "^4.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "three": "^0.185.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
