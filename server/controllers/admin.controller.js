@@ -1,12 +1,15 @@
 import * as Scan from '../models/scan.model.js';
+import * as Finding from '../models/finding.model.js';
 import * as MlEvaluation from '../models/mlEvaluation.model.js';
 import * as Feedback from '../models/feedback.model.js';
 import { summariseFeedback } from '../services/aiFeedback.js';
+import { buildFacetOptions, filterFindings, primaryCategory } from '../services/monitoring.js';
 import { presentEvaluation } from '../services/mlEvaluation.js';
 import { ACTIVE_STATUSES, FINISHED_STATUSES } from '../config/scanStatus.js';
 import { ERROR_CODES } from '../config/scanErrors.js';
 
 const PAGE_SIZE = 20;
+const FINDINGS_PAGE_SIZE = 25;
 const ALL_STATUSES = [...ACTIVE_STATUSES, ...FINISHED_STATUSES];
 
 export async function listScans(req, res) {
@@ -37,6 +40,42 @@ export async function summary(req, res) {
     total: byStatus.reduce((sum, row) => sum + row._count._all, 0),
     byStatus: byStatus.map((row) => ({ status: row.status, count: row._count._all })),
     byErrorCode: byErrorCode.map((row) => ({ errorCode: row.errorCode, count: row._count._all })),
+  });
+}
+
+// Platform-level issue search & filtering for Admin Dashboard (M3-FR1 & M3-FR2).
+export async function listFindings(req, res) {
+  const page = Number(req.query.page ?? 1);
+  if (!Number.isInteger(page) || page < 1) {
+    return res.status(400).json({ error: 'Invalid page number' });
+  }
+
+  const all = await Finding.listForMonitoring();
+  const filtered = filterFindings(all, req.query);
+  const start = (page - 1) * FINDINGS_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + FINDINGS_PAGE_SIZE).map((f) => ({
+    id: f.id,
+    scanId: f.scanId,
+    ruleId: f.ruleId,
+    axeImpact: f.axeImpact,
+    description: f.description,
+    help: f.help,
+    nodeCount: f.nodeCount,
+    category: primaryCategory(f.tags),
+    wcag: f.wcag,
+    priority: f.prediction?.priority || 'NONE',
+    prioritySource: f.prediction?.source || 'NONE',
+    explanationSource: f.explanation?.source || null,
+    sampleSelector: f.nodes?.[0]?.selector || null,
+    scan: f.scan,
+  }));
+
+  res.json({
+    total: filtered.length,
+    page,
+    pageSize: FINDINGS_PAGE_SIZE,
+    findings: pageItems,
+    facets: buildFacetOptions(all),
   });
 }
 

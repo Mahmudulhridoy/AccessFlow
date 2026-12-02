@@ -2,7 +2,6 @@ import { useState } from 'react';
 import api from '../api/axios';
 import { alertBox, btnLight } from '../utils/ui';
 import FindingsView from './FindingsView';
-import { FindingsSkeleton } from './Skeleton';
 
 // Loads a scan's findings only when the user asks for them, so a long scan history does not fire many requests.
 export default function FindingsPanel({ scanId }) {
@@ -33,9 +32,9 @@ export default function FindingsPanel({ scanId }) {
         {open ? 'Hide accessibility findings' : 'View accessibility findings'}
       </button>
       {open && (
-        <div aria-live="polite" className="mt-3">
-          {loading && <FindingsSkeleton />}
-          {error && <p role="alert" className={alertBox}>{error}</p>}
+        <div aria-live="polite">
+          {loading && <p className="mt-3 text-muted">Loading findings...</p>}
+          {error && <p role="alert" className={`${alertBox} mt-3`}>{error}</p>}
           {data && <FindingsView data={data} />}
         </div>
       )}
