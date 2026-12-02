@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import api from '../api/axios';
 import { ACTIVE_STATUSES, ERROR_CODES, STATUS_LABELS, statusBadge } from '../utils/scanStatus';
@@ -40,8 +41,29 @@ export default function AdminScans() {
   const chartData = summary ? summary.byErrorCode.map((r) => ({ name: r.errorCode, count: r.count })) : [];
 
   return (
-    <AppLayout title="Platform overview">
-      <h1 className="text-[22px] font-bold">Scan monitoring</h1>
+    <AppLayout title="All Scans">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-bold">Scan monitoring</h1>
+          <p className="mt-0.5 text-xs text-muted">
+            Platform scan history, operational health, and error breakdown.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/admin/analytics"
+            className="rounded-full border border-line bg-ivory px-4 py-2 text-xs font-bold text-ink hover:bg-cream-deep"
+          >
+            Platform Analytics →
+          </Link>
+          <Link
+            to="/issues"
+            className="rounded-full bg-forest px-4 py-2 text-xs font-bold text-[var(--color-btn-fg)] hover:bg-forest-mid"
+          >
+            Platform Issues →
+          </Link>
+        </div>
+      </div>
 
       {error && <p role="alert" className={`${alertBox} mt-4`}>{error}</p>}
 
@@ -61,11 +83,11 @@ export default function AdminScans() {
             <div className="mt-3 h-64 w-full">
               <ResponsiveContainer>
                 <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e8eaf2" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis allowDecimals={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#6c5ce7" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="count" fill="var(--color-forest)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -77,7 +99,7 @@ export default function AdminScans() {
       </section>
 
       <section className={`${card} mt-5`}>
-        <h2 className="text-base font-bold">All scans</h2>
+        <h2 className="text-base font-bold">Scan history</h2>
 
         <div className="mt-3 flex flex-wrap gap-4">
           <div>
@@ -125,8 +147,8 @@ export default function AdminScans() {
             <table className="w-full border-collapse text-left text-[13px]">
               <caption className="sr-only">Scans across all users</caption>
               <thead>
-                <tr className="bg-page text-[#434769]">
-                  {['Scan', 'Project', 'Owner', 'URL', 'Status', 'Error', 'Started'].map((h) => (
+                <tr className="bg-page text-muted">
+                  {['Scan', 'Project', 'Owner', 'URL', 'Status', 'Error', 'Started', 'Findings'].map((h) => (
                     <th key={h} scope="col" className="p-3 font-semibold">{h}</th>
                   ))}
                 </tr>
@@ -145,6 +167,14 @@ export default function AdminScans() {
                     </td>
                     <td className="p-3">{s.errorCode || '-'}</td>
                     <td className="whitespace-nowrap p-3">{new Date(s.createdAt).toLocaleString()}</td>
+                    <td className="p-3">
+                      <Link
+                        to={`/scans/${s.id}`}
+                        className="inline-flex min-h-8 items-center rounded-full border border-line bg-page px-3 text-xs font-semibold text-ink hover:bg-cream-deep"
+                      >
+                        View
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -157,7 +187,7 @@ export default function AdminScans() {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page <= 1}
-              className="min-h-11 rounded-[10px] border border-[#cfd3e6] px-4 disabled:opacity-50"
+              className="min-h-11 rounded-[10px] border border-line px-4 disabled:opacity-50"
             >
               Previous
             </button>
@@ -165,7 +195,7 @@ export default function AdminScans() {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page >= totalPages}
-              className="min-h-11 rounded-[10px] border border-[#cfd3e6] px-4 disabled:opacity-50"
+              className="min-h-11 rounded-[10px] border border-line px-4 disabled:opacity-50"
             >
               Next
             </button>
