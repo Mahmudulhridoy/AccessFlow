@@ -26,6 +26,7 @@ const startLimiter = rateLimit({
   message: { error: 'Too many scan requests, slow down' },
 });
 
+router.get('/dashboard/analytics', requireAuth, asyncHandler(scans.dashboardAnalytics));
 router.get('/findings', requireAuth, asyncHandler(scans.listAllFindings));
 
 router.get('/projects/:id/scans', requireAuth, asyncHandler(scans.listForProject));

@@ -1,10 +1,4 @@
-import {
-  Bar, BarChart, Cell, Line, LineChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Pie, PieChart, Radar, RadarChart,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts';
-
-// Chart text and backgrounds use CSS variables, so the charts follow light and dark mode without any extra code.
-const TICK = (size) => ({ fontSize: size, style: { fill: 'var(--color-muted)' } });
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 // Every chart repeats its numbers as text underneath, so the information is not only in the picture.
 
@@ -36,13 +30,13 @@ function Legend({ data }) {
 
 export function Donut({ data, centerValue, centerLabel }) {
   const total = data.reduce((s, d) => s + d.value, 0);
-  const shown = total === 0 ? [{ name: 'None', value: 1, color: 'var(--chart-grid)' }] : data.filter((d) => d.value > 0);
+  const shown = total === 0 ? [{ name: 'None', value: 1, color: 'var(--color-cream-deep)' }] : data.filter((d) => d.value > 0);
   return (
     <>
       <div className="relative mx-auto mt-2 h-44 w-full max-w-[220px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={shown} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="92%" paddingAngle={total ? 2 : 0} stroke="none">
+            <Pie data={shown} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="92%" paddingAngle={total ? 2 : 0} stroke="none" isAnimationActive={false}>
               {shown.map((d) => <Cell key={d.name} fill={d.color} />)}
             </Pie>
             {total > 0 && <Tooltip />}
@@ -68,9 +62,9 @@ export function HBars({ data, height = 170 }) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
             <XAxis type="number" hide allowDecimals={false} />
-            <YAxis type="category" dataKey="name" width={96} tickLine={false} axisLine={false} tick={TICK(12)} />
-            <Tooltip cursor={{ fill: 'var(--chart-hover)' }} />
-            <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={14} background={{ fill: 'var(--chart-grid)', radius: 6 }}>
+            <YAxis type="category" dataKey="name" width={108} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: 'var(--color-muted)' }} />
+            <Tooltip cursor={{ fill: 'var(--color-page)' }} />
+            <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={14} background={{ fill: 'var(--color-cream-deep)', radius: 6 }}>
               {data.map((d) => <Cell key={d.name} fill={d.color} />)}
             </Bar>
           </BarChart>
@@ -89,58 +83,14 @@ export function TrendBars({ data }) {
       <div className="mt-2 h-40">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={TICK(11)} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={TICK(11)} />
-            <Tooltip cursor={{ fill: 'var(--chart-hover)' }} />
-            <Bar dataKey="issues" fill="#6c5ce7" radius={[6, 6, 0, 0]} maxBarSize={36} />
+            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
+            <Tooltip cursor={{ fill: 'var(--color-page)' }} />
+            <Bar dataKey="issues" fill="var(--color-forest)" radius={[6, 6, 0, 0]} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="mt-1 text-[12px] text-muted">{data.map((d) => `${d.name}: ${d.issues}`).join(' · ')}</p>
-    </>
-  );
-}
-
-/** Four WCAG principles on one radar. The numbers are repeated underneath so the shape is never the only signal. */
-export function PrincipleRadar({ data, extra }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  const max = Math.max(1, ...data.map((d) => d.value));
-  return (
-    <>
-      <div className="mt-2 h-56">
-        <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={data} outerRadius="68%" margin={{ top: 8, right: 24, bottom: 8, left: 24 }}>
-            <PolarGrid stroke="var(--color-line)" />
-            <PolarAngleAxis dataKey="name" tick={TICK(12)} />
-            <PolarRadiusAxis angle={90} domain={[0, max]} allowDecimals={false} tick={false} axisLine={false} />
-            <Radar dataKey="value" name="Issues" stroke="#6c5ce7" fill="#6c5ce7" fillOpacity={0.35} strokeWidth={2} dot={{ r: 3, fill: '#6c5ce7' }} />
-            <Tooltip />
-          </RadarChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-1 text-[12px] text-muted">
-        {total === 0 ? 'Nothing to show.' : data.map((d) => `${d.name}: ${d.value}`).join(' · ')}
-        {extra > 0 && ` · Best practice (no WCAG principle): ${extra}`}
-      </p>
-    </>
-  );
-}
-
-/** A percentage line over time (helpful rate per day). */
-export function RateLine({ data }) {
-  return (
-    <>
-      <div className="mt-2 h-48">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-            <XAxis dataKey="name" tickLine={false} axisLine={false} tick={TICK(11)} />
-            <YAxis domain={[0, 100]} unit="%" tickLine={false} axisLine={false} tick={TICK(11)} />
-            <Tooltip formatter={(v, _n, item) => [`${v}% of ${item.payload.total} rating${item.payload.total === 1 ? '' : 's'}`, 'Helpful']} />
-            <Line type="monotone" dataKey="rate" stroke="#12b76a" strokeWidth={2.5} dot={{ r: 3, fill: '#12b76a' }} activeDot={{ r: 5 }} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-1 text-[12px] text-muted">{data.map((d) => `${d.name}: ${d.rate}% (${d.total})`).join(' · ')}</p>
     </>
   );
 }

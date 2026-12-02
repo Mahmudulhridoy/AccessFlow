@@ -3,7 +3,7 @@ import * as Project from '../models/project.model.js';
 import * as Finding from '../models/finding.model.js';
 import * as Feedback from '../models/feedback.model.js';
 import { compareScans } from '../services/aiFeedback.js';
-import { buildFacetOptions, filterFindings, primaryCategory } from '../services/monitoring.js';
+import { buildAnalytics, buildFacetOptions, filterFindings, primaryCategory } from '../services/monitoring.js';
 import { AI_DISCLAIMER } from '../services/llmExplanationService.js';
 import { enqueueScan } from '../services/scanWorker.js';
 
@@ -157,6 +157,15 @@ export async function listAllFindings(req, res) {
     findings: pageItems,
     facets: buildFacetOptions(all),
   });
+}
+
+// Aggregated user dashboard analytics: issue stats, priority/WCAG distributions, scan trends (M3-FR3).
+export async function dashboardAnalytics(req, res) {
+  const [findingsList, scansList] = await Promise.all([
+    Finding.listForMonitoring({ userId: req.user.id }),
+    Scan.listForAnalytics({ userId: req.user.id }),
+  ]);
+  res.json(buildAnalytics(findingsList, scansList));
 }
 
 // A user rates one AI explanation (helpful / not helpful, with an optional reason and comment).

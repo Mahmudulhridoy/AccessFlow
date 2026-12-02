@@ -84,3 +84,79 @@ export function buildFacetOptions(items) {
     scans: [...scansMap.values()].sort((a, b) => b.id - a.id),
   };
 }
+
+export function buildAnalytics(findings, scans) {
+  const priorityCounts = { HIGH: 0, MEDIUM: 0, LOW: 0, NONE: 0 };
+  const criterionMap = new Map();
+  const categoryMap = new Map();
+  const uniqueRules = new Set();
+  let affectedElements = 0;
+
+  for (const f of findings) {
+    const p = f.prediction?.priority || 'NONE';
+    priorityCounts[p] = (priorityCounts[p] || 0) + 1;
+    uniqueRules.add(f.ruleId);
+    affectedElements += f.nodeCount || 0;
+
+    for (const w of f.wcag || []) {
+      const existing = criterionMap.get(w.criterion) || { criterion: w.criterion, level: w.level || '', count: 0 };
+      existing.count += 1;
+      criterionMap.set(w.criterion, existing);
+    }
+
+    const cat = primaryCategory(f.tags);
+    categoryMap.set(cat, (categoryMap.get(cat) || 0) + 1);
+  }
+
+  // Group High-priority counts per scan for trend visualization
+  const highByScan = new Map();
+  for (const f of findings) {
+    if (f.prediction?.priority === 'HIGH') {
+      highByScan.set(f.scanId, (highByScan.get(f.scanId) || 0) + 1);
+    }
+  }
+
+  const orderedScans = [...scans]
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+    .slice(-14);
+
+  const scanTrends = orderedScans.map((s) => {
+    const issues = s._count?.findings ?? 0;
+    return {
+      id: s.id,
+      label: `#${s.id} · ${new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
+      createdAt: s.createdAt,
+      projectName: s.project?.name || '',
+      url: s.scannedUrl,
+      issues,
+      highPriority: highByScan.get(s.id) || 0,
+      score: Math.max(12, Math.min(100, 100 - issues * 6)),
+    };
+  });
+
+  return {
+    issueStats: {
+      totalIssues: findings.length,
+      affectedElements,
+      highPriority: priorityCounts.HIGH,
+      mediumPriority: priorityCounts.MEDIUM,
+      lowPriority: priorityCounts.LOW,
+      unprioritized: priorityCounts.NONE,
+      uniqueRules: uniqueRules.size,
+      completedScans: scans.length,
+    },
+    priorityDistribution: [
+      { priority: 'HIGH', label: 'High', count: priorityCounts.HIGH },
+      { priority: 'MEDIUM', label: 'Medium', count: priorityCounts.MEDIUM },
+      { priority: 'LOW', label: 'Low', count: priorityCounts.LOW },
+      { priority: 'NONE', label: 'Unprioritised', count: priorityCounts.NONE },
+    ],
+    wcagDistribution: [...criterionMap.values()]
+      .sort((a, b) => b.count - a.count || a.criterion.localeCompare(b.criterion, undefined, { numeric: true }))
+      .slice(0, 10),
+    categoryDistribution: [...categoryMap.entries()]
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count),
+    scanTrends,
+  };
+}
