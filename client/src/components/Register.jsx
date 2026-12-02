@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { homeFor } from '../utils/home';
-import { alertBox, btnDark, input, label } from '../utils/ui';
+import { alertBox, authErrorMessage, btnDark, input, label } from '../utils/ui';
 import AuthLayout from './AuthLayout';
 
 export default function Register() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const targetUrl = location.state?.targetUrl || '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -26,9 +28,13 @@ export default function Register() {
     setSubmitting(true);
     try {
       const created = await register(email, password);
-      navigate(homeFor(created));
+      if (targetUrl && created.role !== 'ADMIN') {
+        navigate(`/projects/new?url=${encodeURIComponent(targetUrl)}`);
+      } else {
+        navigate(homeFor(created));
+      }
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong, try again');
+      setError(authErrorMessage(err));
       setSubmitting(false);
     }
   };
@@ -40,7 +46,7 @@ export default function Register() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-bold text-ink">Sign In</Link>
+          <Link to="/login" state={targetUrl ? { targetUrl } : undefined} className="font-bold text-ink">Sign In</Link>
         </>
       }
     >

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
-import { alertBox, btnDark, input, label } from '../utils/ui';
+import { alertBox, authErrorMessage, btnDark, input, label } from '../utils/ui';
 import AuthLayout from './AuthLayout';
 
 export default function ForgotPassword() {
@@ -18,7 +18,7 @@ export default function ForgotPassword() {
       await api.post('/auth/forgot-password', { email });
       setSent(true);
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong, try again');
+      setError(authErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

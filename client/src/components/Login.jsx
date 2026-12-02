@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { homeFor } from '../utils/home';
-import { alertBox, btnDark, input, label } from '../utils/ui';
+import { alertBox, authErrorMessage, btnDark, input, label } from '../utils/ui';
 import AuthLayout from './AuthLayout';
 import Icon from './Icon';
 
 export default function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
-  const notice = useLocation().state?.notice;
+  const location = useLocation();
+  const notice = location.state?.notice;
+  const targetUrl = location.state?.targetUrl || '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -24,9 +26,13 @@ export default function Login() {
     setSubmitting(true);
     try {
       const signedIn = await login(email, password);
-      navigate(homeFor(signedIn));
+      if (targetUrl && signedIn.role !== 'ADMIN') {
+        navigate(`/projects/new?url=${encodeURIComponent(targetUrl)}`);
+      } else {
+        navigate(homeFor(signedIn));
+      }
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong, try again');
+      setError(authErrorMessage(err));
       setSubmitting(false);
     }
   };
@@ -38,7 +44,7 @@ export default function Login() {
       footer={
         <>
           Don't have an account?{' '}
-          <Link to="/register" className="font-bold text-ink">Sign Up</Link>
+          <Link to="/register" state={targetUrl ? { targetUrl } : undefined} className="font-bold text-ink">Sign Up</Link>
         </>
       }
     >
@@ -75,7 +81,7 @@ export default function Login() {
               type="button"
               aria-label={show ? 'Hide password' : 'Show password'}
               onClick={() => setShow((s) => !s)}
-              className="absolute right-1 top-3.5 grid h-11 w-11 place-items-center text-muted"
+              className="absolute right-1 top-2.5 grid h-11 w-11 place-items-center text-muted"
             >
               <Icon name="eye" />
             </button>
