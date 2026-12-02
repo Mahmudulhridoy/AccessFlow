@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
-import { alertBox, btnDark, input, label } from '../utils/ui';
+import { alertBox, authErrorMessage, btnDark, input, label } from '../utils/ui';
 import AuthLayout from './AuthLayout';
 
 export default function ResetPassword() {
@@ -25,7 +25,7 @@ export default function ResetPassword() {
       await api.post('/auth/reset-password', { token, password });
       navigate('/login', { replace: true, state: { notice: 'Password updated. Log in with your new password.' } });
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong, try again');
+      setError(authErrorMessage(err));
       setSubmitting(false);
     }
   };

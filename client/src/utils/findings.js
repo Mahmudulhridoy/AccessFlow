@@ -38,20 +38,10 @@ export function sortFindings(findings) {
   );
 }
 
-/** Stable 1-based numbers for findings in their sorted order; the same numbers label the markers on the screenshot. */
-export const numberFindings = (sorted) => new Map(sorted.map((f, i) => [f.id, i + 1]));
-
 export const PRIORITY_COLORS = { HIGH: '#d92d20', MEDIUM: '#f79009', LOW: '#2e90fa', NONE: '#98a2b3' };
 export const IMPACT_COLORS = { CRITICAL: '#b42318', SERIOUS: '#d92d20', MODERATE: '#f79009', MINOR: '#2e90fa' };
 export const OUTCOME_COLORS = { Passed: '#12b76a', Violated: '#d92d20', 'Needs review': '#f79009', 'Not applicable': '#cbd0e1' };
 const PRINCIPLES = { 1: 'Perceivable', 2: 'Operable', 3: 'Understandable', 4: 'Robust' };
-export const PRINCIPLE_NAMES = Object.values(PRINCIPLES);
-
-/** The WCAG principles a finding falls under, or ['Best practice'] when it maps to no success criterion. */
-export function principlesOf(finding) {
-  const names = new Set((finding.wcag || []).map((c) => PRINCIPLES[String(c.criterion)[0]]).filter(Boolean));
-  return names.size ? [...names] : ['Best practice'];
-}
 
 /** How many issues fall under each WCAG principle (the first digit of the criterion, e.g. 1.4.3 -> Perceivable). */
 export function principleCounts(findings) {
@@ -64,60 +54,29 @@ export function principleCounts(findings) {
   return Object.entries(counts).map(([name, count]) => ({ name, count }));
 }
 
-// ---- Score ---------------------------------------------------------------------------------------------------------
-export const GRADE_COLORS = { A: '#12b76a', B: '#5fbf3f', C: '#f5b50a', D: '#f79009', F: '#d92d20' };
-
-// ---- Priority confidence and the inputs behind a priority ------------------------------------------------------------
-/** The model's probability for the priority it chose (0-1), plus all three, or null when the priority is not an ML prediction. */
-export function confidenceOf(prediction) {
-  if (!prediction || prediction.source !== 'ML' || !prediction.probabilities) return null;
-  const probs = {};
-  for (const key of PRIORITY_ORDER) {
-    const raw = prediction.probabilities[PRIORITY_LABELS[key]] ?? prediction.probabilities[key];
-    probs[key] = typeof raw === 'number' ? raw : 0;
+/** Calculate an overall Accessibility Health Score (0-100) and grade based on findings and rules */
+export function calculateHealthScore(findings = [], axe = null) {
+  if (!findings || findings.length === 0) {
+    if (axe && axe.passed > 0) return { score: 100, grade: 'A', status: 'Excellent', color: '#12b76a' };
+    return { score: 100, grade: 'A', status: 'Clean', color: '#12b76a' };
   }
-  const chosen = probs[prediction.priority];
-  return { chosen: typeof chosen === 'number' ? chosen : 0, probs };
-}
+  let penalties = 0;
+  for (const f of findings) {
+    const impact = f.axeImpact || 'MODERATE';
+    const weight = impact === 'CRITICAL' ? 14 : impact === 'SERIOUS' ? 8 : impact === 'MODERATE' ? 4 : 2;
+    const nodeMultiplier = Math.min(2.5, 1 + Math.log10(Math.max(1, f.nodeCount || 1)));
+    penalties += weight * nodeMultiplier;
+  }
+  const score = Math.max(0, Math.round(100 - penalties));
+  let grade = 'F';
+  let status = 'Critical issues';
+  let color = '#d92d20';
+  if (score >= 90) { grade = 'A'; status = 'Excellent'; color = '#12b76a'; }
+  else if (score >= 80) { grade = 'B'; status = 'Good'; color = '#12b76a'; }
+  else if (score >= 70) { grade = 'C'; status = 'Acceptable'; color = '#f79009'; }
+  else if (score >= 50) { grade = 'D'; status = 'Needs Improvement'; color = '#f79009'; }
 
-const LEVEL_RANK = { A: 0, AA: 1, AAA: 2 };
-
-/**
- * The inputs the model was given for this finding, in plain words. This shows what the model looked at, NOT how much each
- * input mattered: the model does not report per-prediction feature weights, so none are claimed here.
- */
-export function modelInputs(finding) {
-  const nodes = finding.nodes || [];
-  const levels = (finding.wcag || []).map((c) => c.level).filter(Boolean).sort((a, b) => (LEVEL_RANK[a] ?? 9) - (LEVEL_RANK[b] ?? 9));
-  const interactive = nodes.filter((n) => n.isInteractive).length;
-  const landmarks = nodes.map((n) => n.landmark).filter(Boolean);
-  const topLandmark = landmarks.sort((a, b) => landmarks.filter((x) => x === b).length - landmarks.filter((x) => x === a).length)[0];
-  const rows = [
-    ['Scanner impact', IMPACT_LABELS[finding.axeImpact] || 'Unknown'],
-    ['WCAG level', levels[0] ? `Level ${levels[0]}` : 'Best practice (no WCAG level)'],
-    ['Affected elements', String(finding.nodeCount)],
-  ];
-  if (nodes.length) rows.push(['Interactive elements', `${interactive} of ${nodes.length} checked`]);
-  if (topLandmark) rows.push(['Page region', topLandmark]);
-  return rows;
-}
-
-/** First sentence of a block of text, shortened, for one-line summaries. */
-export function firstSentence(text, max = 150) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return '';
-  const m = /^(.+?[.!?])(\s|$)/.exec(clean);
-  const sentence = m ? m[1] : clean;
-  return sentence.length > max ? `${sentence.slice(0, max - 1).trimEnd()}…` : sentence;
-}
-
-/** What to show as "the fix" for a finding: the AI suggestion when there is one, otherwise the scanner's own advice. */
-export function fixOf(finding) {
-  const ex = finding.explanation;
-  const isAi = ex?.source === 'LLM' && Boolean(ex.suggestedFix);
-  const scanner = [...new Set((finding.nodes || []).map((n) => n.failureSummary).filter(Boolean))][0];
-  const text = isAi ? ex.suggestedFix : scanner || finding.help || finding.description;
-  return { isAi, text, code: isAi ? ex.exampleCode || '' : '' };
+  return { score, grade, status, color };
 }
 
 const LLM_REASONS = {
